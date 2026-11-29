@@ -95,7 +95,7 @@ details{margin-top:6px}summary{cursor:pointer;color:var(--mut);font-weight:500}
   <div class="meter" aria-live="polite"><small>Spent today <b id="spent">0</b> of <span id="cap">0</span></small><div class="bar" id="bar"><span style="width:0"></span></div></div>
   <button class="kill" id="kill" aria-label="Hold to stop the agent">Hold to stop</button>
  </div>
- <div class="halt" id="halt" role="alert"><span id="haltmsg"></span><span class="sp"></span><button class="btn ghost" id="reset">Reset and resume</button></div>
+ <div class="halt" id="halt" role="alert"><span id="haltmsg"></span><span class="sp"></span><button class="btn ghost" id="reset">Reset kill switch</button></div>
 
  <section class="hero" aria-label="Summary">
   <p id="sentence">Waiting for the first document.</p>
@@ -218,7 +218,7 @@ function renderState(d){
 async function refresh(){try{renderState(await (await fetch("/api/state")).json())}catch(e){$("#status").innerHTML="<i></i><span>Monitor offline</span>"}}
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-a]");if(!b)return;b.disabled=true;
  const ok=await post(`/api/approvals/${b.dataset.a}/${b.dataset.v}`);toast(ok?(b.dataset.v==="approve"?"Approved. The agent runs it on its next pass.":"Denied. Nothing will be paid."):"That request was already decided.");refresh()});
-$("#reset").onclick=async()=>{await post("/api/unkill");toast("Kill switch reset. Start the agent again to resume.");refresh()};
+$("#reset").onclick=async()=>{await post("/api/unkill");toast("Kill switch reset. Restart the agent process to resume inbox watching.");refresh()};
 const kb=$("#kill");let ht=null;
 const hold=()=>{if(ht)return;kb.classList.add("holding");ht=setTimeout(async()=>{ht=null;kb.classList.remove("holding");await post("/api/kill");toast("Kill switch on. The agent is stopping.");refresh()},900)};
 const rel=()=>{clearTimeout(ht);ht=null;kb.classList.remove("holding")};
