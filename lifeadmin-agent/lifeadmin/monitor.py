@@ -65,10 +65,12 @@ def create_app(s: Settings, token: str | None = None) -> FastAPI:
             raise HTTPException(423, "kill switch is active; reset it before starting a run")
         from .pipeline import Agent
 
-        s.inbox_dir.mkdir(parents=True, exist_ok=True)
+        s.data_dir.mkdir(parents=True, exist_ok=True)
+        submissions_dir = s.data_dir / "api_submissions"
+        submissions_dir.mkdir(parents=True, exist_ok=True)
         run_id = uuid.uuid4().hex
         safe_title = "".join(ch if ch.isalnum() or ch in "-_" else "-" for ch in payload.title).strip("-_")[:48] or "submission"
-        path = s.inbox_dir / f"web-{safe_title}-{run_id}.txt"
+        path = submissions_dir / f"web-{safe_title}-{run_id}.txt"
         path.write_text(f"Subject: {payload.title}\n\n{payload.content}", encoding="utf-8")
         try:
             result = Agent(s, offline=not bool(s.api_key)).process_file(path)
