@@ -77,7 +77,7 @@ def create_app(s: Settings, token: str | None = None) -> FastAPI:
         except KillSwitchTripped as exc:
             raise HTTPException(423, str(exc)) from exc
         except Exception as exc:
-            # The document stays in the inbox for inspection; details go to server logs only.
+            # Keep the submitted file for local inspection; details go to server logs only.
             raise HTTPException(500, "document processing failed; inspect the backend logs and audit trail") from exc
         if result is None:
             return {"run_id": run_id, "name": path.name, "outcome": "duplicate", "lines": ["This exact document was already processed; no action repeated."]}
