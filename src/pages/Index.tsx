@@ -154,7 +154,7 @@ const Index = () => {
       const lines: string[] = Array.isArray(data.lines) ? data.lines : [];
       const events: AuditEvent[] = lines.map((line, index) => ({
         id: `${data.run_id}-${index}`,
-        type: line.includes("QUARANTINED") || line.includes("pending approval") ? "policy_blocked" : "planner_step",
+        type: (line.includes("QUARANTINED") || line.includes("pending approval") ? "policy_blocked" : "planner_step") as EventType,
         step: index + 1,
         timestamp: nowUtc(),
         payload: { action: line },
