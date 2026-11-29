@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import json
+import secrets
 import sys
 
 from .audit import AuditLog
@@ -67,8 +68,9 @@ def main(argv=None) -> int:
     if a.cmd == "monitor":
         from .monitor import serve
         import secrets
-        tok = secrets.token_urlsafe(8)
+        tok = s.monitor_token or secrets.token_urlsafe(24)
         print(f"monitor on http://127.0.0.1:{s.monitor_port}")
+        print(f"monitor token: {tok}")
         serve(s, tok)
         return 0
 
@@ -78,8 +80,10 @@ def main(argv=None) -> int:
     print(f"[lifeadmin] extractor: {mode}; data: {s.data_dir}; inbox: {s.inbox_dir}")
     if a.monitor:
         from .monitor import serve
-        serve(s, block=False)
+        tok = s.monitor_token or secrets.token_urlsafe(24)
+        serve(s, tok, block=False)
         print(f"[lifeadmin] monitor: http://127.0.0.1:{s.monitor_port}")
+        print(f"[lifeadmin] monitor token: {tok}")
     if a.watch:
         agent.run_watch(a.interval)
         print("[lifeadmin] halted:", agent.kill.reason())

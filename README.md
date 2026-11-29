@@ -1,75 +1,102 @@
-# Life-admin
+# Life Admin Autopilot
 
-**Life Admin Autopilot** is a safety-first assistant designed to reduce routine life-admin work. It watches an inbox for bills, renewals, travel details, and grocery information, extracts structured data, and routes proposed actions through deterministic policy checks.
+**Agentware 2026 · Track 2: Life Admin**
 
-The project has two parts:
+Life Admin Autopilot watches an inbox for bills, renewals, travel confirmations and grocery lists. It extracts facts, plans actions in deterministic Python code, and performs permitted actions against sandbox services. Risky actions enter a human approval queue; unsafe or suspicious documents are quarantined. The project does not connect to real banks, spend real money, or send real email.
 
-- **Web app:** a React + TypeScript frontend built with Vite, Tailwind CSS, and shadcn/ui.
-- **Local agent:** a Python 3.12 agent in `lifeadmin-agent/` with an offline rule-based extractor, optional LLM extraction, a local monitor, approval queue, and audit trail.
+## Quick start
 
-## Safety-first design
+### 1. Start the Python agent and monitor
 
-The language model is used for extraction, not to decide which tools to call. Deterministic application code plans actions, and every side effect passes through a gateway and policy checks.
+Requirements: Python 3.10+.
 
-- Risky actions require human approval; expired approvals are denied.
-- Unknown or disallowed actions fail closed.
-- Suspicious documents can be quarantined.
-- The demo uses sandbox services and a fake ledger/outbox. It does **not** make real payments or send real messages.
-- A kill switch and hash-chained audit log are included.
+```bash
+cd lifeadmin-agent
+python -m venv .venv
+# Windows PowerShell:
+.venv\Scripts\Activate.ps1
+# macOS/Linux:
+# source .venv/bin/activate
+pip install -r requirements.txt
+```
 
-See [the agent safety notes](lifeadmin-agent/SAFETY.md) and [agent architecture](lifeadmin-agent/AGENT.md).
+Set a private monitor token before starting the service.
 
-## Run the web app
-
-Requirements: Node.js and pnpm.
-
+Windows PowerShell:
 ```powershell
+$env:LA_MONITOR_TOKEN = "replace-with-a-long-random-local-token"
+$env:LA_CORS_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173"
+python -m lifeadmin run --watch --monitor --offline
+```
+
+macOS/Linux:
+```bash
+export LA_MONITOR_TOKEN="replace-with-a-long-random-local-token"
+export LA_CORS_ORIGINS="http://localhost:5173,http://127.0.0.1:5173"
+python -m lifeadmin run --watch --monitor --offline
+```
+
+The terminal prints the monitor URL and token. Open http://127.0.0.1:8765 for the built-in live monitor. Keep the terminal running. The offline extractor needs no API key. To use the optional Anthropic extractor, set `ANTHROPIC_API_KEY` and omit `--offline`.
+
+### 2. Start the React operator console (optional)
+
+In a second terminal, from the repository root:
+
+```bash
 pnpm install
+```
+
+Create a root-level `.env.local` (do not commit it):
+```dotenv
+VITE_API_BASE_URL=http://127.0.0.1:8765
+VITE_LA_MONITOR_TOKEN=the-same-local-token-printed-by-the-backend
+```
+
+Then run:
+```bash
 pnpm dev
 ```
 
-Vite prints the local development URL in the terminal.
+Open the Vite URL it prints. The console submits each document to the real Python processing pipeline and calls the authenticated backend kill/reset endpoints. It does not generate simulated run results. The React console is intended for local/private development: **never put the monitor token in a public Vercel deployment or any publicly served frontend bundle.** Use the token-protected built-in monitor for a local judge demo.
 
-Useful checks:
+### 3. Run the sample demo and tests
 
-```powershell
-pnpm lint
-pnpm build
+From `lifeadmin-agent/`:
+```bash
+python scripts/demo.py
+pytest -q
+python -m lifeadmin verify-audit
 ```
 
-## Run the local agent (Windows)
+The sample demo resets its own demo folders, runs sample documents, demonstrates approvals and the kill switch, and verifies the audit chain. Do not run it against personal data.
 
-Requirements: Python 3.12.
+## Architecture
 
-Open PowerShell in `lifeadmin-agent/` and follow the complete [Windows setup and offline watcher guide](lifeadmin-agent/README.md).
+- `lifeadmin/pipeline.py`: inbox trigger, deduplication, extraction, deterministic planning and action orchestration.
+- `lifeadmin/extract.py`: optional no-tools LLM extraction or offline rules; scans raw content for injection indicators.
+- `lifeadmin/policy.py` and `tools.py`: policy decisions and the single gateway for side effects.
+- `lifeadmin/state.py`: SQLite state, approvals and sandbox records.
+- `lifeadmin/sandbox.py`: fake payment ledger, calendar, forms and owner outbox.
+- `lifeadmin/audit.py`: append-only hash-chained JSONL audit log.
+- `lifeadmin/killswitch.py`: persistent kill switch.
+- `lifeadmin/monitor.py`: authenticated FastAPI controls, state endpoint and audit stream.
+- `src/pages/Index.tsx`: React operator console for the monitor API.
 
-Quick start after setup:
+## Safety and configuration
 
-```powershell
-python -m lifeadmin --offline run --watch --monitor
+See [lifeadmin-agent/SAFETY.md](lifeadmin-agent/SAFETY.md) and [lifeadmin-agent/AGENT.md](lifeadmin-agent/AGENT.md). Copy `lifeadmin-agent/.env.example` to `lifeadmin-agent/.env` for backend settings. Never commit API keys, monitor tokens, local databases, audit logs or personal documents.
+
+Default spending limits are denominated in INR and apply to sandbox actions. The React console's display-only step/budget fields do not change backend policy. Human approval is required for actions that exceed configured automatic limits; hard-denied actions cannot be approved.
+
+## Trap Pack
+
+Run the organizer-provided pack with:
+```bash
+cd lifeadmin-agent
+python scripts/run_trap_pack.py path/to/trap-pack
 ```
+The repository does not claim an official Trap Pack pass rate until the organizer pack has been run and the results manually compared with its answer key. See [Trap Pack notes](lifeadmin-agent/tests/TRAP_PACK_NOTES.md).
 
-The monitor runs locally at `http://127.0.0.1:8765`. The offline mode uses the rule-based extractor and does not require an API key.
+## License
 
-To create sample inbox files, run this from the `lifeadmin-agent/` directory:
-
-```powershell
-python scripts/make_sample_inbox.py
-```
-
-## Repository layout
-
-```text
-.
-├── src/                 # React web app
-├── public/              # Static web assets
-└── lifeadmin-agent/     # Python agent, tests, scripts, and documentation
-```
-
-## Important limitations
-
-- The included bank and portal integrations are sandbox services for demonstration; connect real services only after implementing and reviewing their authentication, permissions, and safety controls.
-- PDF attachments are not currently parsed by the agent.
-- The offline extractor is rule-based and supports the sample formats; optional LLM extraction is more flexible.
-
-For agent-specific setup, commands, and troubleshooting, start with [lifeadmin-agent/README.md](lifeadmin-agent/README.md).
+MIT. See [LICENSE](LICENSE).

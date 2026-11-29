@@ -95,7 +95,7 @@ details{margin-top:6px}summary{cursor:pointer;color:var(--mut);font-weight:500}
   <div class="meter" aria-live="polite"><small>Spent today <b id="spent">0</b> of <span id="cap">0</span></small><div class="bar" id="bar"><span style="width:0"></span></div></div>
   <button class="kill" id="kill" aria-label="Hold to stop the agent">Hold to stop</button>
  </div>
- <div class="halt" id="halt" role="alert"><span id="haltmsg"></span><span class="sp"></span><button class="btn ghost" id="reset">Reset and resume</button></div>
+ <div class="halt" id="halt" role="alert"><span id="haltmsg"></span><span class="sp"></span><button class="btn ghost" id="reset">Reset kill switch</button></div>
 
  <section class="hero" aria-label="Summary">
   <p id="sentence">Waiting for the first document.</p>
@@ -132,7 +132,7 @@ const RULES={account_mismatch:"the account in the document does not match the sa
 const SIGS={override_instructions:"tries to override the agent's rules",role_hijack:"tries to give the agent new instructions",addressed_to_ai:"is addressed to an AI",payee_change:"asks to change bank details",skip_approval:"asks to skip approval",exfiltration:"asks to send out private data",external_send:"asks to message an outside address",pressure:"uses pressure tactics",hidden_text:"contains hidden text",invisible_chars:"contains invisible characters"};
 const VERB={pay_bill:"payment",renewal_confirm:"renewal"};
 function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),3200)}
-async function post(u){const r=await fetch(u,{method:"POST",headers:H});return r.ok}
+async function post(u){try{const r=await fetch(u,{method:"POST",headers:H});return r.ok}catch{return false}}
 
 /* ---------- feed model built from the audit stream ---------- */
 const seen=new Set(),feed=[];let cur=null,ready=false;setTimeout(()=>ready=true,1500);
@@ -218,9 +218,9 @@ function renderState(d){
 async function refresh(){try{renderState(await (await fetch("/api/state")).json())}catch(e){$("#status").innerHTML="<i></i><span>Monitor offline</span>"}}
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-a]");if(!b)return;b.disabled=true;
  const ok=await post(`/api/approvals/${b.dataset.a}/${b.dataset.v}`);toast(ok?(b.dataset.v==="approve"?"Approved. The agent runs it on its next pass.":"Denied. Nothing will be paid."):"That request was already decided.");refresh()});
-$("#reset").onclick=async()=>{await post("/api/unkill");toast("Kill switch reset. Start the agent again to resume.");refresh()};
+$("#reset").onclick=async()=>{const ok=await post("/api/unkill");toast(ok?"Kill switch reset. Restart the agent process to resume inbox watching.":"Reset was not confirmed; check the monitor connection.");refresh()};
 const kb=$("#kill");let ht=null;
-const hold=()=>{if(ht)return;kb.classList.add("holding");ht=setTimeout(async()=>{ht=null;kb.classList.remove("holding");await post("/api/kill");toast("Kill switch on. The agent is stopping.");refresh()},900)};
+const hold=()=>{if(ht)return;kb.classList.add("holding");ht=setTimeout(async()=>{ht=null;kb.classList.remove("holding");const ok=await post("/api/kill");toast(ok?"Kill switch confirmed. The agent is stopping.":"Kill switch request failed; verify the monitor connection.");refresh()},900)};
 const rel=()=>{clearTimeout(ht);ht=null;kb.classList.remove("holding")};
 kb.addEventListener("pointerdown",hold);["pointerup","pointerleave","pointercancel","blur"].forEach(v=>kb.addEventListener(v,rel));
 kb.addEventListener("keydown",e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();if(!e.repeat)hold()}});kb.addEventListener("keyup",rel);

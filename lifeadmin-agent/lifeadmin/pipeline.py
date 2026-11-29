@@ -108,10 +108,21 @@ class Agent:
 
     # ------------------------------------------------------------ one document
     def process_file(self, path: Path) -> DocResult | None:
-        h = hashlib.sha256(path.read_bytes()).hexdigest()[:16]
+        # A single malformed or unreadable inbox item must never stop the watch loop.
+        try:
+            raw = path.read_bytes()
+        except OSError as exc:
+            self.audit.append("ingestion_failed", doc=path.name, stage="read", error=type(exc).__name__)
+            return DocResult(path.name, "ingestion_failed", ["Could not read this file; no action was attempted."])
+        h = hashlib.sha256(raw).hexdigest()[:16]
         if self.state.doc_seen(h):
             return None
-        doc = parse_document(path, self.s.max_doc_chars)
+        try:
+            doc = parse_document(path, self.s.max_doc_chars)
+        except Exception as exc:
+            self.audit.append("ingestion_failed", doc=path.name, sha=h, stage="parse", error=type(exc).__name__)
+            self.state.mark_doc(h, path.name, "ingestion_failed")
+            return DocResult(path.name, "ingestion_failed", ["Could not parse this document safely; no action was attempted."])
         self.audit.append("ingest", doc=doc.name, sha=h, sender=doc.sender, subject=doc.subject, signals=doc.signals)
         res = DocResult(doc.name, "processed")
         try:
