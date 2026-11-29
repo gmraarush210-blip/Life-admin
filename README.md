@@ -43,7 +43,7 @@ The terminal prints the monitor URL and token. Open http://127.0.0.1:8765 for th
 In a second terminal, from the repository root:
 
 ```bash
-npm install
+pnpm install
 ```
 
 Create a root-level `.env.local` (do not commit it):
@@ -54,7 +54,7 @@ VITE_LA_MONITOR_TOKEN=the-same-local-token-printed-by-the-backend
 
 Then run:
 ```bash
-npm run dev
+pnpm dev
 ```
 
 Open the Vite URL it prints. The console submits each document to the real Python processing pipeline and calls the authenticated backend kill/reset endpoints. It does not generate simulated run results. The React console is intended for local/private development: **never put the monitor token in a public Vercel deployment or any publicly served frontend bundle.** Use the token-protected built-in monitor for a local judge demo.

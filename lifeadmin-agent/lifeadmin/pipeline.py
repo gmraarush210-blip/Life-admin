@@ -48,10 +48,17 @@ class Agent:
 
     # ------------------------------------------------------------ status for the monitor
     def write_status(self, state: str, detail: str = "") -> None:
-        self.s.status_path.write_text(json.dumps({
+        # Publish a complete JSON document in one filesystem operation so the
+        # monitor can never observe a partially written status file.
+        path = self.s.status_path
+        path.parent.mkdir(parents=True, exist_ok=True)
+        payload = json.dumps({
             "state": state, "detail": detail, "ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "spent_today": self.state.spent_today(), "daily_cap": self.s.daily_cap,
-            "currency": self.s.currency, "mode": "offline" if (self.offline or not self.s.api_key) else "llm"}))
+            "currency": self.s.currency, "mode": "offline" if (self.offline or not self.s.api_key) else "llm"})
+        temp_path = path.with_name(path.name + ".tmp")
+        temp_path.write_text(payload, encoding="utf-8")
+        temp_path.replace(path)
 
     # ------------------------------------------------------------ loops
     def inbox_files(self) -> list[Path]:
