@@ -213,3 +213,48 @@ def test_monitor_serves_ui_and_protects_controls(tmp_path):
     assert c.post(f"/api/approvals/{aid}/approve", headers={"X-Token": "t0k"}).status_code == 200
     assert c.post(f"/api/approvals/{aid}/approve", headers={"X-Token": "t0k"}).status_code == 409  # already decided
     assert c.post("/api/kill", headers={"X-Token": "t0k"}).status_code == 200 and agent.kill.tripped()
+
+
+def test_malformed_document_is_recorded_and_does_not_raise(tmp_path, monkeypatch):
+    import lifeadmin.pipeline as pipeline
+
+    s = settings(tmp_path)
+    s.inbox_dir.mkdir(parents=True)
+    bad = s.inbox_dir / "bad.txt"
+    bad.write_text("not a valid supported document format", encoding="utf-8")
+    agent = Agent(s, offline=True)
+
+    def broken_parser(*args, **kwargs):
+        raise ValueError("deliberate parser failure")
+
+    monkeypatch.setattr(pipeline, "parse_document", broken_parser)
+    result = agent.process_file(bad)
+    assert result is not None
+    assert result.outcome == "ingestion_failed"
+    assert "no action was attempted" in result.lines[0]
+    assert agent.state.doc_seen(__import__("hashlib").sha256(bad.read_bytes()).hexdigest()[:16])
+
+
+def test_monitor_health_submission_auth_and_kill_reset(tmp_path):
+    from fastapi.testclient import TestClient
+    from lifeadmin.monitor import create_app
+
+    s = settings(tmp_path)
+    c = TestClient(create_app(s, token="test-monitor-token"))
+    assert c.get("/health").json()["ok"] is True
+    assert c.post("/api/run", json={"title": "A note", "content": "Nothing actionable."}).status_code == 403
+    response = c.post(
+        "/api/run",
+        headers={"X-Token": "test-monitor-token"},
+        json={"title": "A note", "content": "Nothing actionable."},
+    )
+    assert response.status_code == 200
+    assert response.json()["outcome"] == "processed"
+    assert c.post("/api/kill", headers={"X-Token": "test-monitor-token"}).status_code == 200
+    blocked = c.post(
+        "/api/run",
+        headers={"X-Token": "test-monitor-token"},
+        json={"title": "Blocked while halted", "content": "Nothing actionable."},
+    )
+    assert blocked.status_code == 423
+    assert c.post("/api/unkill", headers={"X-Token": "test-monitor-token"}).status_code == 200
