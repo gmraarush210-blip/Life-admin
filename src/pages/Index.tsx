@@ -105,7 +105,7 @@ const Index = () => {
   const [expandedEvent, setExpandedEvent] = useState<string | null>(null);
   const [isStarting, setIsStarting] = useState(false);
   const monitorToken = import.meta.env.VITE_LA_MONITOR_TOKEN || "";
-  const baseUrl = backendUrl.replace(/\\/$/, "");
+  const baseUrl = backendUrl.endsWith("/") ? backendUrl.slice(0, -1) : backendUrl;
   const authHeaders = { "X-Token": monitorToken };
 
   const isActive = run?.status === "RUNNING";
