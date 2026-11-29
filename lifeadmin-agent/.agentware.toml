@@ -1,0 +1,4 @@
+track = "Life Admin"
+track_number = 2
+name = "Life Admin Autopilot"
+pitch = "An inbox-triggered agent that pays bills, renews subscriptions, and files groceries and travel on its own, inside code-enforced spending limits, and queues anything risky for approval."

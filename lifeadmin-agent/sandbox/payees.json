@@ -1,0 +1,8 @@
+{
+  "payees": {
+    "BESCOM Electricity": {"account": "SBX-BESCOM-001", "aliases": ["BESCOM", "Bangalore Electricity Supply"]},
+    "Airtel Broadband": {"account": "SBX-AIRTEL-002", "aliases": ["Airtel"]},
+    "StreamFlix": {"account": "SBX-STREAM-003", "aliases": ["StreamFlix India"]},
+    "DomainHub": {"account": "SBX-DOMAIN-004", "aliases": ["DomainHub Registrar"]}
+  }
+}

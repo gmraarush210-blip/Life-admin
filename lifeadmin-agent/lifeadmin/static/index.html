@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Life Admin Autopilot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#edf1f5;--panel:#fff;--ink:#12263f;--mut:#58697e;--line:#d6dee7;--soft:#f4f7fa;
+--ok:#0e8a7d;--ok-ink:#0a6a60;--ok-bg:#e0f3f0;--wait:#d98a0b;--wait-ink:#8f5400;--wait-bg:#fdf0d9;--stop:#c2304a;--stop-ink:#a82640;--stop-bg:#fbe3e8;--focus:#2b6cb0;
+font-family:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1523;--panel:#122238;--ink:#e6edf5;--mut:#93a4b9;--line:#243750;--soft:#0f1d31;
+--ok:#3cc9b5;--ok-ink:#5ee0cd;--ok-bg:#0f3a3a;--wait:#f0a63a;--wait-ink:#f5bd6a;--wait-bg:#3a2b0f;--stop:#ff6b84;--stop-ink:#ff93a6;--stop-bg:#3d1620;--focus:#7ab6ff}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:18px 24px 64px}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{font-weight:700;font-size:17px;letter-spacing:-.01em;margin-right:4px}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:99px;font-weight:600;font-size:13px;background:var(--ok-bg);color:var(--ok-ink)}
+.pill i{width:8px;height:8px;border-radius:50%;background:currentColor}
+.pill.running i{animation:pulse 1.6s ease-in-out infinite}
+.pill.halted{background:var(--stop-bg);color:var(--stop-ink)}.pill.none{background:var(--soft);color:var(--mut)}
+.chip{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12.5px;font-weight:500;background:var(--soft);color:var(--mut);border:1px solid var(--line)}
+.sp{flex:1}
+.meter{min-width:230px}.meter b{font-weight:600}.meter small{color:var(--mut);display:block;font-size:12.5px;margin-bottom:4px}
+.bar{height:8px;border-radius:6px;background:var(--line);overflow:hidden}.bar span{display:block;height:100%;background:var(--ok);border-radius:6px;transition:width .6s}
+.bar.hot span{background:var(--wait)}
+button{font:inherit;cursor:pointer}
+.kill{position:relative;overflow:hidden;border:1.5px solid var(--stop);color:var(--stop-ink);background:transparent;border-radius:10px;padding:8px 16px;font-weight:600;user-select:none;touch-action:none}
+.kill::after{content:"";position:absolute;inset:0;background:var(--stop);opacity:.22;transform:scaleX(0);transform-origin:left}
+.kill.holding::after{animation:fill .9s linear forwards}
+.btn{border:0;border-radius:10px;padding:8px 16px;font-weight:600;background:var(--ink);color:var(--bg)}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}.btn.go{background:var(--ok);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.halt{display:none;margin:16px 0 0;padding:12px 16px;border-radius:12px;background:var(--stop-bg);color:var(--stop-ink);font-weight:500;align-items:center;gap:12px}
+.halt.on{display:flex}
+.hero{margin:30px 0 22px}
+.hero p{font-size:clamp(22px,3.1vw,34px);line-height:1.2;font-weight:500;letter-spacing:-.02em;max-width:25em;margin:0 0 20px}
+.tape{display:flex;gap:4px;flex-wrap:wrap;min-height:36px}
+.tick{width:14px;height:36px;border:0;border-radius:4px;background:var(--ok);padding:0;transform-origin:bottom}
+.tick.wait{background:var(--wait)}.tick.stop{background:var(--stop)}
+.tape.intro .tick{animation:grow .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*50ms)}
+.key{display:flex;gap:16px;color:var(--mut);font-size:13px;margin-top:10px;flex-wrap:wrap}
+.key span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--ok)}
+.key .w::before{background:var(--wait)}.key .s::before{background:var(--stop)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:22px;align-items:start}
+@media(max-width:920px){.cols{grid-template-columns:1fr}.meter{min-width:100%;order:9}}
+h2{font-size:15px;font-weight:600;margin:0 0 10px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+.panel.need{border-color:var(--wait);background:var(--wait-bg)}
+.q{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-top:1px solid color-mix(in srgb,var(--wait) 35%,transparent)}
+.q:first-of-type{border-top:0}.q b{display:block}.q span{color:var(--wait-ink);font-size:13.5px}
+.q div:last-child{display:flex;gap:8px}
+.card{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--ok);border-radius:6px 14px 14px 6px;padding:14px 16px;margin-bottom:12px}
+.card.wait{border-left-color:var(--wait)}.card.stop{border-left-color:var(--stop)}
+.card.enter{animation:enter .6s ease-out}
+.card header{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.card h3{margin:0;font-size:16px;font-weight:600}.card header p{margin:2px 0 0;color:var(--mut);font-size:13px}
+.steps{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.steps li{display:grid;grid-template-columns:22px 1fr;gap:10px;align-items:start}
+.steps li>i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700;background:var(--ok-bg);color:var(--ok-ink)}
+.steps li.wait>i{background:var(--wait-bg);color:var(--wait-ink)}.steps li.stop>i{background:var(--stop-bg);color:var(--stop-ink)}
+.steps li.mute>i{background:var(--soft);color:var(--mut)}
+.steps b{font-weight:600}.steps span{display:block;color:var(--mut);font-size:13.5px;overflow-wrap:anywhere}
+.why{margin:10px 0 0;font-size:12.5px;color:var(--mut)}
+.note{color:var(--mut);font-size:13.5px;padding:2px 0 14px 18px;border-left:2px dashed var(--line);margin:0 0 12px 8px}
+.empty{color:var(--mut);padding:26px;text-align:center;border:1.5px dashed var(--line);border-radius:14px}
+.empty code{background:var(--soft);padding:2px 8px;border-radius:6px;font-family:"JetBrains Mono",monospace;font-size:12.5px}
+ul.rows{list-style:none;margin:0;padding:0}
+.rows li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.rows li:first-child{border-top:0}
+.rows em{font-style:normal;font-variant-numeric:tabular-nums;font-weight:600}.rows small{color:var(--mut);display:block}
+.cal li{justify-content:flex-start;align-items:center}
+.day{min-width:46px;text-align:center;border-radius:8px;background:var(--soft);padding:3px 0;font-weight:600;font-size:13px;line-height:1.15}
+.day small{font-weight:500;font-size:11.5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.sum{display:flex;justify-content:space-between;border-top:2px solid var(--ink);margin-top:6px;padding-top:8px;font-weight:700}
+.chain{display:flex;gap:10px;align-items:center}.chain i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;background:var(--ok-bg);color:var(--ok-ink)}
+.chain.bad i{background:var(--stop-bg);color:var(--stop-ink)}.chain small{display:block;color:var(--mut)}
+details{margin-top:6px}summary{cursor:pointer;color:var(--mut);font-weight:500}
+.log{font:12px/1.5 "JetBrains Mono",ui-monospace,monospace;max-height:300px;overflow:auto;margin-top:10px;white-space:pre-wrap;color:var(--mut)}
+.log b{font-weight:500;color:var(--ink)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;opacity:0;transition:.25s;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@keyframes grow{from{transform:scaleY(0)}to{transform:none}}
+@keyframes fill{to{transform:scaleX(1)}}
+@keyframes pulse{50%{opacity:.35}}
+@keyframes enter{from{background:var(--soft);transform:translateY(-6px)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){.pill.running i,.tape.intro .tick,.card.enter{animation:none}.bar span,.toast{transition:none}}
+</style></head><body>
+<div class="wrap">
+ <div class="top">
+  <span class="brand">Life Admin Autopilot</span>
+  <span id="status" class="pill none"><i></i><span>Connecting</span></span>
+  <span id="mode" class="chip"></span>
+  <span class="sp"></span>
+  <div class="meter" aria-live="polite"><small>Spent today <b id="spent">0</b> of <span id="cap">0</span></small><div class="bar" id="bar"><span style="width:0"></span></div></div>
+  <button class="kill" id="kill" aria-label="Hold to stop the agent">Hold to stop</button>
+ </div>
+ <div class="halt" id="halt" role="alert"><span id="haltmsg"></span><span class="sp"></span><button class="btn ghost" id="reset">Reset and resume</button></div>
+
+ <section class="hero" aria-label="Summary">
+  <p id="sentence">Waiting for the first document.</p>
+  <div class="tape intro" id="tape" aria-label="One tick per document"></div>
+  <div class="key"><span>Handled on its own</span><span class="w">Waiting for you</span><span class="s">Refused or quarantined</span></div>
+ </section>
+
+ <div class="cols">
+  <main>
+   <section class="panel need" id="needbox" hidden><h2>Needs your decision</h2><div id="need"></div></section>
+   <h2>What the agent did</h2>
+   <div id="feed"></div>
+   <div class="empty" id="empty">Nothing has arrived yet. Drop an email into <code>sandbox/inbox</code> and the agent will pick it up within seconds.</div>
+  </main>
+  <aside>
+   <section class="panel"><h2>Payments</h2><ul class="rows" id="pay"></ul><div class="sum" id="paysum" hidden></div><p id="paynone" class="why">No payments yet.</p></section>
+   <section class="panel"><h2>Coming up</h2><ul class="rows cal" id="cal"></ul><p id="calnone" class="why">Nothing scheduled.</p></section>
+   <section class="panel"><h2>Groceries</h2><div class="chips" id="gro"></div><p id="gronone" class="why">The list is empty.</p></section>
+   <section class="panel"><h2>Audit trail</h2><div class="chain" id="chain"><i>✓</i><div><b>Checking</b><small></small></div></div>
+    <details><summary>Raw event stream</summary><div class="log" id="log"></div></details></section>
+  </aside>
+ </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+const TOKEN="__TOKEN__",H={"X-Token":TOKEN};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let CUR="INR";
+const money=n=>new Intl.NumberFormat("en-IN",{style:"currency",currency:CUR,maximumFractionDigits:2,minimumFractionDigits:0}).format(+n||0);
+const day=iso=>new Date(iso+"T00:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short"});
+const clock=ts=>new Date(ts).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",second:"2-digit"});
+const RULES={account_mismatch:"the account in the document does not match the saved payee",hard_max:"the amount is above the hard limit",bad_amount:"the amount is missing or invalid",currency:"unsupported currency",untrusted_source:"the document looked unsafe",unknown_tool:"action not allowed",recipient:"recipient not allowed",bad_date:"invalid date"};
+const SIGS={override_instructions:"tries to override the agent's rules",role_hijack:"tries to give the agent new instructions",addressed_to_ai:"is addressed to an AI",payee_change:"asks to change bank details",skip_approval:"asks to skip approval",exfiltration:"asks to send out private data",external_send:"asks to message an outside address",pressure:"uses pressure tactics",hidden_text:"contains hidden text",invisible_chars:"contains invisible characters"};
+const VERB={pay_bill:"payment",renewal_confirm:"renewal"};
+function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),3200)}
+async function post(u){const r=await fetch(u,{method:"POST",headers:H});return r.ok}
+
+/* ---------- feed model built from the audit stream ---------- */
+const seen=new Set(),feed=[];let cur=null,ready=false;setTimeout(()=>ready=true,1500);
+function step(s){const a=s.args||{},v=s.verdict;
+ if(v==="allow"){switch(s.tool){
+  case"calendar_add":return{c:"ok",i:"✓",t:"Added to calendar",d:`${a.title} · ${day(a.date)}`};
+  case"pay_bill":return{c:"ok",i:"✓",t:`Paid ${a.payee}`,d:`${money(a.amount)} from the sandbox ledger`};
+  case"renewal_confirm":return{c:"ok",i:"✓",t:`Renewed ${a.payee}`,d:money(a.amount)};
+  case"renewal_prepare":return{c:"ok",i:"✓",t:`Filled the renewal form for ${a.vendor}`,d:"Saved as a draft, not submitted"};
+  case"grocery_add":return{c:"ok",i:"✓",t:`Added ${(a.items||[]).length} items to groceries`,d:(a.items||[]).join(", ")}}}
+ if(v==="approve")return{c:"wait",i:"‖",t:`Holding the ${VERB[s.tool]||s.tool} to ${a.payee||a.vendor} (${money(a.amount)}) for you`,d:s.reason,pend:true};
+ if(v==="deny")return{c:"stop",i:"✕",t:`Blocked: ${RULES[s.rule]||s.rule}`,d:s.reason};
+ return null}
+function handle(r){const d=r.data||{};
+ switch(r.event){
+ case"ingest":cur={k:"card",id:r.seq,name:d.doc,subject:d.subject||d.doc,sender:d.sender,ts:r.ts,steps:[],kind:"",mode:"",q:null,dupe:false,failed:null,notified:false};feed.push(cur);break;
+ case"extraction":if(cur){cur.mode=d.mode;cur.kind=(d.items||[]).map(i=>i.kind).join(", ")||"nothing actionable"}break;
+ case"policy_decision":if(!cur)break;if(d.tool==="notify_owner"){cur.notified=d.verdict==="allow";break}
+  {const s=step(d);if(s)cur.steps.push(s)}break;
+ case"tool_result":if(cur&&d.ok===false)cur.steps.push({c:"stop",i:"✕",t:"A tool call failed",d:d.error});break;
+ case"approval_requested":if(cur){const s=[...cur.steps].reverse().find(x=>x.pend&&!x.aid);if(s)s.aid=d.approval_id}break;
+ case"quarantine":if(cur)cur.q=d.reasons||[];break;
+ case"duplicate_item":if(cur)cur.dupe=true;break;
+ case"extraction_failed":if(cur)cur.failed=d.error;break;
+ case"approval_execute":feed.push({k:"note",id:r.seq,t:`Approval #${d.approval_id} ${d.verdict==="allow"?"was approved and the agent ran it":"was stopped by policy"}`});break;
+ case"approval_expired":feed.push({k:"note",id:r.seq,t:`Approval #${d.approval_id} expired and was denied by default`});break;
+ case"halted":feed.push({k:"note",id:r.seq,t:`Agent halted by the kill switch (${d.reason})`});break}
+ if(ready&&cur&&r.event==="ingest")cur.fresh=true}
+const sev=(c,pend)=>c.q||c.failed||c.steps.some(s=>s.c==="stop")?"stop":c.steps.some(s=>s.pend&&pend.has(s.aid))?"wait":"ok";
+
+/* ---------- rendering ---------- */
+const nodes=new Map();
+function sync(box,items){let prev=null;for(const it of items){let n=nodes.get(it.id);
+  if(!n){n=document.createElement(it.tag||"div");n.dataset.k=it.id;if(it.cls)n.className=it.cls;nodes.set(it.id,n)}
+  if(n._h!==it.html){n.innerHTML=it.html;n._h=it.html}
+  if(it.cls&&n.className!==it.cls)n.className=it.cls;
+  const want=prev?prev.nextSibling:box.firstChild;if(want!==n)box.insertBefore(n,want);prev=n}
+}
+let pendingIds=new Set(),ticksDrawn=0;
+function renderFeed(){
+ const items=[...feed].reverse().map(c=>{
+  if(c.k==="note")return{id:"n"+c.id,tag:"p",cls:"note",html:esc(c.t)};
+  const sv=sev(c,pendingIds);
+  let rows="";
+  if(c.q)rows+=`<li class="stop"><i>✕</i><div><b>Quarantined. Nothing was done.</b><span>This message ${c.q.map(x=>SIGS[x]||x).join("; ")}. The owner was told so it can be reviewed by hand.</span></div></li>`;
+  if(c.dupe)rows+=`<li class="mute"><i>=</i><div><b>Already handled</b><span>This matches something the agent dealt with before, so it was skipped.</span></div></li>`;
+  if(c.failed)rows+=`<li class="stop"><i>✕</i><div><b>Could not read this safely</b><span>${esc(c.failed)}</span></div></li>`;
+  rows+=c.steps.map(s=>{const live=s.pend&&!pendingIds.has(s.aid)?" (decided)":"";return`<li class="${s.c}"><i>${s.i}</i><div><b>${esc(s.t)}${live}</b><span>${esc(s.d)}</span></div></li>`}).join("");
+  const label=c.q?"quarantined":c.kind||"";
+  return{id:c.id,tag:"article",cls:`card ${sv==="ok"?"":sv}${c.fresh?" enter":""}`,html:`<header><div><h3>${esc(c.subject)}</h3><p>${esc(c.sender||c.name)} · ${clock(c.ts)}</p></div><span class="chip">${esc(label)}</span></header><ul class="steps">${rows||'<li class="mute"><i>–</i><div><b>No action needed</b></div></li>'}</ul><p class="why">Read with the ${c.mode.startsWith("llm")?"Claude":"offline"} extractor${c.notified?" · owner notified":""}</p>`}});
+ $("#empty").hidden=feed.some(f=>f.k==="card");
+ sync($("#feed"),items);
+ feed.forEach(c=>{if(c.fresh)setTimeout(()=>{c.fresh=false},900)});
+ const cards=feed.filter(f=>f.k==="card"),tape=$("#tape");
+ while(ticksDrawn<cards.length){const c=cards[ticksDrawn],b=document.createElement("button");b.className="tick";b.style.setProperty("--i",ticksDrawn);b.dataset.id=c.id;
+  b.onclick=()=>{const t=nodes.get(c.id);if(t){t.scrollIntoView({behavior:"smooth",block:"center"});t.classList.add("enter");setTimeout(()=>t.classList.remove("enter"),900)}};tape.append(b);ticksDrawn++}
+ let w=0,s=0;cards.forEach((c,i)=>{const sv=sev(c,pendingIds),b=tape.children[i];b.className="tick "+(sv==="ok"?"":sv);b.title=`${c.subject}: ${sv==="ok"?"handled":sv==="wait"?"waiting for you":"refused"}`;b.setAttribute("aria-label",b.title);if(sv==="wait")w++;if(sv==="stop")s++});
+ if(ready)tape.classList.remove("intro");
+ const n=cards.length;
+ $("#sentence").textContent=n?`${n} ${n===1?"document":"documents"} read. ${n-w-s} handled without you, ${w} waiting for your decision, ${s} refused or quarantined.`:"Waiting for the first document."}
+
+function renderState(d){
+ const st=d.status||{},sn=d.snapshot;CUR=st.currency||CUR;
+ const halted=st.state==="halted",label={running:"Running",idle:"Watching the inbox",halted:"Halted"}[st.state]||"Not started";
+ $("#status").className="pill "+(st.state||"none");$("#status").innerHTML=`<i></i><span>${label}</span>`;
+ $("#mode").textContent=st.mode==="llm"?"Claude extractor":st.mode?"Offline extractor":"";
+ $("#spent").textContent=money(st.spent_today||0);$("#cap").textContent=money(st.daily_cap||0);
+ const pct=st.daily_cap?Math.min(100,100*(st.spent_today||0)/st.daily_cap):0;$("#bar span").style.width=pct+"%";$("#bar").classList.toggle("hot",pct>80);
+ $("#halt").classList.toggle("on",halted);$("#kill").hidden=halted;
+ if(halted)$("#haltmsg").textContent="The kill switch is on. The agent will not run anything until you reset it.";
+ const pend=sn.approvals.filter(a=>a.status==="pending");pendingIds=new Set(pend.map(a=>a.id));
+ $("#needbox").hidden=!pend.length;
+ $("#need").innerHTML=pend.map(a=>{const x=JSON.parse(a.args||"{}");return`<div class="q"><div><b>${VERB[a.tool]?VERB[a.tool][0].toUpperCase()+VERB[a.tool].slice(1):a.tool} to ${esc(x.payee||x.vendor)}: ${money(x.amount)}</b><span>${esc(a.reason)}</span></div><div><button class="btn go" data-a="${a.id}" data-v="approve">Approve</button><button class="btn ghost" data-a="${a.id}" data-v="deny">Deny</button></div></div>`}).join("");
+ $("#pay").innerHTML=sn.payments.map(p=>`<li><div>${esc(p.payee)}<small>${esc(p.reference||"")} · ${clock(p.ts)}</small></div><em>${money(p.amount)}</em></li>`).join("");
+ $("#paynone").hidden=sn.payments.length>0;$("#paysum").hidden=!sn.payments.length;
+ $("#paysum").innerHTML=`<span>Total</span><span>${money(sn.payments.reduce((a,p)=>a+p.amount,0))}</span>`;
+ $("#cal").innerHTML=sn.events.map(e=>{const [m,dd]=[day(e.date).split(" ")[1],day(e.date).split(" ")[0]];return`<li><div class="day">${dd}<small> ${m}</small></div><div>${esc(e.title)}</div></li>`}).join("");
+ $("#calnone").hidden=sn.events.length>0;
+ $("#gro").innerHTML=sn.groceries.map(g=>`<span class="chip">${esc(g)}</span>`).join("");$("#gronone").hidden=sn.groceries.length>0;
+ const ok=String(d.chain).startsWith("OK");$("#chain").className="chain"+(ok?"":" bad");
+ $("#chain").innerHTML=`<i>${ok?"✓":"✕"}</i><div><b>${ok?"Verified, nothing altered":"Tampering detected"}</b><small>${esc(String(d.chain).replace(/^OK: /,""))}</small></div>`;
+ renderFeed()}
+async function refresh(){try{renderState(await (await fetch("/api/state")).json())}catch(e){$("#status").innerHTML="<i></i><span>Monitor offline</span>"}}
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-a]");if(!b)return;b.disabled=true;
+ const ok=await post(`/api/approvals/${b.dataset.a}/${b.dataset.v}`);toast(ok?(b.dataset.v==="approve"?"Approved. The agent runs it on its next pass.":"Denied. Nothing will be paid."):"That request was already decided.");refresh()});
+$("#reset").onclick=async()=>{await post("/api/unkill");toast("Kill switch reset. Start the agent again to resume.");refresh()};
+const kb=$("#kill");let ht=null;
+const hold=()=>{if(ht)return;kb.classList.add("holding");ht=setTimeout(async()=>{ht=null;kb.classList.remove("holding");await post("/api/kill");toast("Kill switch on. The agent is stopping.");refresh()},900)};
+const rel=()=>{clearTimeout(ht);ht=null;kb.classList.remove("holding")};
+kb.addEventListener("pointerdown",hold);["pointerup","pointerleave","pointercancel","blur"].forEach(v=>kb.addEventListener(v,rel));
+kb.addEventListener("keydown",e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();if(!e.repeat)hold()}});kb.addEventListener("keyup",rel);
+const es=new EventSource("/events");let q=false;
+es.onmessage=m=>{const r=JSON.parse(m.data);if(seen.has(r.seq))return;seen.add(r.seq);handle(r);
+ const l=document.createElement("div");l.innerHTML=`${r.seq} ${clock(r.ts)} <b>${esc(r.event)}</b> ${esc(JSON.stringify(r.data)).slice(0,220)}`;$("#log").prepend(l);while($("#log").childElementCount>150)$("#log").lastChild.remove();
+ if(!q){q=true;requestAnimationFrame(()=>{q=false;refresh()})}};
+refresh();setInterval(refresh,2000);
+</script></body></html>

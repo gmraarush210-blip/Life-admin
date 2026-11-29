@@ -1,0 +1,9 @@
+.env
+data/
+demo_data/
+demo_inbox/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+sandbox/inbox/*.eml
