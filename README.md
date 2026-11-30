@@ -25,8 +25,8 @@ Set a private monitor token before starting the service.
 Windows PowerShell:
 ```powershell
 $env:LA_MONITOR_TOKEN = "replace-with-a-long-random-local-token"
-$env:LA_CORS_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173"
-python -m lifeadmin run --watch --monitor --offline
+$env:LA_CORS_ORIGINS = "http://localhost:8080,http://127.0.0.1:8080"
+python -m lifeadmin --offline run --watch --monitor
 ```
 
 macOS/Linux:
