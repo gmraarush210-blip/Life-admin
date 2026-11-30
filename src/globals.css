@@ -34,3 +34,149 @@
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb { background: #263448; border-radius: 999px; }
 }
+
+/* Mission-control visual polish: restrained lighting, clear surfaces, and accessible interaction states. */
+@layer base {
+  html {
+    color-scheme: dark;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: #0b111a;
+    background-image:
+      radial-gradient(ellipse at 12% 0%, rgba(34, 211, 238, 0.09), transparent 34rem),
+      radial-gradient(ellipse at 88% 8%, rgba(99, 102, 241, 0.08), transparent 30rem),
+      linear-gradient(rgba(148, 163, 184, 0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148, 163, 184, 0.025) 1px, transparent 1px);
+    background-size: auto, auto, 52px 52px, 52px 52px;
+    background-attachment: fixed;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  #root {
+    min-height: 100vh;
+  }
+
+  #root > div.min-h-screen {
+    background-color: transparent;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    transition:
+      border-color 160ms ease,
+      background-color 160ms ease,
+      color 160ms ease,
+      box-shadow 160ms ease,
+      transform 160ms ease;
+  }
+
+  :focus-visible {
+    outline: 2px solid rgba(103, 232, 249, 0.9);
+    outline-offset: 3px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #334155;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #475569;
+  }
+}
+
+@layer components {
+  /* Dashboard panels */
+  main > div.grid > section {
+    border-color: rgba(148, 163, 184, 0.13);
+    background: linear-gradient(145deg, rgba(20, 30, 44, 0.96), rgba(13, 21, 32, 0.94));
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.025) inset,
+      0 18px 48px rgba(0, 0, 0, 0.18);
+    backdrop-filter: blur(18px);
+    transition:
+      border-color 180ms ease,
+      box-shadow 180ms ease,
+      transform 180ms ease;
+  }
+
+  main > div.grid > section:hover {
+    border-color: rgba(103, 232, 249, 0.2);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.035) inset,
+      0 22px 56px rgba(0, 0, 0, 0.24);
+    transform: translateY(-2px);
+  }
+
+  main > div.grid > section > div:first-child {
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.018), transparent 70%);
+  }
+
+  main > div.grid > section input,
+  main > div.grid > section textarea,
+  main > div.grid > section select {
+    border-color: rgba(148, 163, 184, 0.16);
+    background-color: rgba(5, 12, 21, 0.52);
+  }
+
+  main > div.grid > section input:hover,
+  main > div.grid > section textarea:hover,
+  main > div.grid > section select:hover {
+    border-color: rgba(148, 163, 184, 0.3);
+  }
+
+  main > div.grid > section input:focus,
+  main > div.grid > section textarea:focus,
+  main > div.grid > section select:focus {
+    border-color: rgba(103, 232, 249, 0.55);
+    box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.08);
+  }
+
+  /* Primary action has a crisp edge instead of an oversized glow. */
+  main > div.grid > section button:not([disabled]) {
+    transform: translateZ(0);
+  }
+
+  main > div.grid > section button:not([disabled]):active {
+    transform: translateY(1px) scale(0.995);
+  }
+
+  header {
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12);
+    backdrop-filter: blur(20px);
+  }
+
+  main > div.flex.justify-between.rounded-xl {
+    border-color: rgba(148, 163, 184, 0.12);
+    background: rgba(15, 23, 35, 0.56);
+  }
+}
+
+@media (max-width: 768px) {
+  body {
+    background-size: auto, auto, 40px 40px, 40px 40px;
+  }
+
+  main > div.grid > section:hover {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
