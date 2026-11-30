@@ -67,7 +67,6 @@ def main(argv=None) -> int:
         return 0
     if a.cmd == "monitor":
         from .monitor import serve
-        import secrets
         tok = s.monitor_token or secrets.token_urlsafe(24)
         print(f"monitor on http://127.0.0.1:{s.monitor_port}")
         print(f"monitor token: {tok}")
