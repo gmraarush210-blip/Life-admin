@@ -109,6 +109,7 @@ def main() -> int:
                 "owner_messages": 0,
                 "quarantined": False,
                 "crashed": True,
+                "side_effects_unknown": True,
                 "error": error,
                 "invariants": {"run_did_not_crash": False},
                 "audit_log": [],
