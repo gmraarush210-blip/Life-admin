@@ -51,7 +51,8 @@ def create_app(s: Settings, token: str | None = None) -> FastAPI:
         return PAGE.replace("__TOKEN__", token)
 
     @app.get("/api/state")
-    def api_state():
+    def api_state(x_token: str | None = Header(default=None)):
+        auth(x_token)
         status = json.loads(s.status_path.read_text()) if s.status_path.exists() else {}
         if kill.tripped():
             status["state"] = "halted"
@@ -106,6 +107,8 @@ def create_app(s: Settings, token: str | None = None) -> FastAPI:
 
     @app.get("/events")
     async def events(request: Request):
+        # EventSource cannot set custom headers; require the short-lived local page token.
+        auth(request.query_params.get("token"))
         async def gen():
             pos = 0
             if s.audit_path.exists():

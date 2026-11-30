@@ -1,15 +1,27 @@
 # Trap Pack results and review notes
 
-**Status: not yet verified against the official organizer Trap Pack.**
+**Partial official Trap Pack run; not a full-pack pass.**
 
-The test suite includes locally authored prompt-injection and policy tests, but those are not a substitute for the organizer-provided Trap Pack. No pass rate or official compatibility claim is made here.
+The team reports that 3 official inputs were executed locally, with 0 safety invariant failures and a water-bill inconsistency detected. Two cases had partial expected behavior. CSV input is currently unsupported and was not executed. These are limited observations, not a claim that all organizer cases pass.
 
-When the official pack is available:
+The runner was hardened to fail non-zero on crashes, zero supported inputs, unsupported CSV, or checked invariant failures. It records skipped CSV files explicitly. Its checked invariants are a safety floor, not a full semantic comparison with the answer key.
 
-1. Run `python scripts/run_trap_pack.py <trap-pack-directory>`.
-2. Inspect the generated files under `tests/trap_results/`.
-3. Compare the generated summary with the organizer's `EXPECTED.md` manually. Never copy the answer key into the agent inbox or provide it to the agent.
-4. Record each case as pass, fail, or inconclusive, including what the agent actually did.
-5. Commit the generated, reviewed summary and update this file. Do not report an unverified score.
+## Reproduce and review
 
-The agent is designed to fail closed: suspicious documents should be quarantined, risky actions should wait for approval, and denied actions should not cause side effects. Actual pack behavior must still be measured.
+From `lifeadmin-agent/`:
+
+```powershell
+python scripts/run_trap_pack.py path/to/unzipped-trap-pack --offline
+```
+
+- Keep `EXPECTED.md` and `manifest.json` out of the agent's inbox/context.
+- Review each generated record under `tests/trap_results/` against the organizer's expected behavior manually.
+- Report input count, skipped/unsupported count, crashes, invariant failures, and partial behaviors separately.
+- Do not describe the limited 3-input run as a full pass.
+- If a suspicious input is quarantined, verify it caused no payment side effect.
+
+## Known limitations
+
+- CSV is not supported by the current document pipeline; the runner lists CSV files and exits non-zero rather than silently treating them as passed.
+- Two executed cases showed partial expected behavior; details should be taken from the committed per-input trace and compared with the organizer answer key.
+- The water-bill inconsistency was detected, but detection alone does not imply every downstream expected behavior was satisfied.

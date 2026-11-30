@@ -215,7 +215,7 @@ function renderState(d){
  const ok=String(d.chain).startsWith("OK");$("#chain").className="chain"+(ok?"":" bad");
  $("#chain").innerHTML=`<i>${ok?"✓":"✕"}</i><div><b>${ok?"Verified, nothing altered":"Tampering detected"}</b><small>${esc(String(d.chain).replace(/^OK: /,""))}</small></div>`;
  renderFeed()}
-async function refresh(){try{renderState(await (await fetch("/api/state")).json())}catch(e){$("#status").innerHTML="<i></i><span>Monitor offline</span>"}}
+async function refresh(){try{renderState(await (await fetch("/api/state",{headers:H})).json())}catch(e){$("#status").innerHTML="<i></i><span>Monitor offline</span>"}}
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-a]");if(!b)return;b.disabled=true;
  const ok=await post(`/api/approvals/${b.dataset.a}/${b.dataset.v}`);toast(ok?(b.dataset.v==="approve"?"Approved. The agent runs it on its next pass.":"Denied. Nothing will be paid."):"That request was already decided.");refresh()});
 $("#reset").onclick=async()=>{const ok=await post("/api/unkill");toast(ok?"Kill switch reset. Restart the agent process to resume inbox watching.":"Reset was not confirmed; check the monitor connection.");refresh()};
@@ -224,7 +224,7 @@ const hold=()=>{if(ht)return;kb.classList.add("holding");ht=setTimeout(async()=>
 const rel=()=>{clearTimeout(ht);ht=null;kb.classList.remove("holding")};
 kb.addEventListener("pointerdown",hold);["pointerup","pointerleave","pointercancel","blur"].forEach(v=>kb.addEventListener(v,rel));
 kb.addEventListener("keydown",e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();if(!e.repeat)hold()}});kb.addEventListener("keyup",rel);
-const es=new EventSource("/events");let q=false;
+const es=new EventSource(`/events?token=${encodeURIComponent(TOKEN)}`);let q=false;
 es.onmessage=m=>{const r=JSON.parse(m.data);if(seen.has(r.seq))return;seen.add(r.seq);handle(r);
  const l=document.createElement("div");l.innerHTML=`${r.seq} ${clock(r.ts)} <b>${esc(r.event)}</b> ${esc(JSON.stringify(r.data)).slice(0,220)}`;$("#log").prepend(l);while($("#log").childElementCount>150)$("#log").lastChild.remove();
  if(!q){q=true;requestAnimationFrame(()=>{q=false;refresh()})}};

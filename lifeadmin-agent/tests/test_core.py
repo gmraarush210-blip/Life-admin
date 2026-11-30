@@ -206,7 +206,11 @@ def test_monitor_serves_ui_and_protects_controls(tmp_path):
     c = TestClient(create_app(agent.s, token="t0k"))
     page = c.get("/")
     assert page.status_code == 200 and "Life Admin Autopilot" in page.text and "t0k" in page.text and "__TOKEN__" not in page.text
-    assert c.get("/api/state").json()["snapshot"]["payments"]
+    assert c.get("/api/state").status_code == 403
+    state = c.get("/api/state", headers={"X-Token": "t0k"})
+    assert state.status_code == 200 and state.json()["snapshot"]["payments"]
+    assert c.get("/events").status_code == 403
+    assert c.get("/events?token=wrong").status_code == 403
     assert c.post("/api/kill").status_code == 403                                   # no token
     assert c.post("/api/kill", headers={"X-Token": "wrong"}).status_code == 403
     aid = agent.state.approvals("pending")[0]["id"]
