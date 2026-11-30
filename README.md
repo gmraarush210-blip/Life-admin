@@ -1,4 +1,3 @@
-[README-3.md](https://github.com/user-attachments/files/35616165/README-3.md)
 # Life Admin Autopilot
 
 An inbox-watching agent that handles household admin on its own, with spending limits enforced in code instead of left to the model's judgment.
