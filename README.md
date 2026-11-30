@@ -44,7 +44,7 @@ python scripts/demo.py
 
 The demo runs the whole thing unattended, including approvals, the kill switch and an audit check. While it runs, open <http://127.0.0.1:8765> to watch it live.
 
-> `demo.py` deletes and recreates its own `data/` and `sandbox/inbox/` folders. Don't run it where those hold anything you care about.
+> `demo.py` deletes and recreates its own `demo_data/` and `demo_inbox/` folders, and uses them instead of your normal `data/` and `sandbox/inbox/`. Don't run it where those hold anything you care about.
 
 ### Run it yourself
 
